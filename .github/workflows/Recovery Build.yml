@@ -201,6 +201,14 @@ jobs:
         make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all) 2>&1 | tee /tmp/build.log
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
+    - name: Build size report
+      if: always()
+      run: |
+        ls -l out/target/product/${{ github.event.inputs.DEVICE_NAME }}/kernel \
+              out/target/product/${{ github.event.inputs.DEVICE_NAME }}/ramdisk-recovery.img \
+              out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery.img 2>&1 || true
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
     - name: Verify build output
       run: |
         ls -la out/target/product/${{ github.event.inputs.DEVICE_NAME }}/ || true
