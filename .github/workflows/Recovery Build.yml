@@ -132,6 +132,18 @@ jobs:
       run: |
         repo sync -j$(nproc --all) --force-sync
       working-directory: workspace
+
+    - name: Restore host tools dropped by the minimal manifest
+      run: |
+        set -e
+        # remove-minimal.xml deletes external/zopfli, but TWRP needs host zopflipng
+        # to build recovery_text_res (installing_text.png).
+        if [ ! -d external/zopfli ]; then
+          git clone --depth=1 -b android-10.0.0_r41 \
+            https://android.googlesource.com/platform/external/zopfli external/zopfli
+        fi
+        ls external/zopfli/Android.bp
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
       
     - name: Clone device tree
       run: |
@@ -171,6 +183,7 @@ jobs:
 
     - name: Building recovery
       run: |
+        set -o pipefail
         df -h .
         java -version || true
         python --version || true
@@ -180,6 +193,13 @@ jobs:
         lunch ${{ github.event.inputs.MAKEFILE_NAME }}-eng
         make clean
         make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all) 2>&1 | tee /tmp/build.log
+      working-directory: ${{ steps.pwd.outputs.workspace-folder }}
+
+    - name: Verify build output
+      run: |
+        ls -la out/target/product/${{ github.event.inputs.DEVICE_NAME }}/ || true
+        test -f out/target/product/${{ github.event.inputs.DEVICE_NAME }}/${{ github.event.inputs.BUILD_TARGET }}.img
+        ls -l out/target/product/${{ github.event.inputs.DEVICE_NAME }}/${{ github.event.inputs.BUILD_TARGET }}.img
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
     - name: Upload to Release
