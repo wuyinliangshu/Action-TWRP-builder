@@ -136,13 +136,19 @@ jobs:
     - name: Restore host tools dropped by the minimal manifest
       run: |
         set -e
-        # remove-minimal.xml deletes external/zopfli, but TWRP needs host zopflipng
-        # to build recovery_text_res (installing_text.png).
-        if [ ! -d external/zopfli ]; then
-          git clone --depth=1 -b android-10.0.0_r41 \
-            https://android.googlesource.com/platform/external/zopfli external/zopfli
-        fi
+        # remove-minimal.xml drops these, but the TWRP build needs them:
+        #   external/zopfli        -> host zopflipng (recovery_text_res)
+        #   external/roboto-fonts  -> Roboto-Regular.ttf (en text images)
+        #   external/noto-fonts    -> CJK fonts (zh text images)
+        for repo in external/zopfli external/roboto-fonts external/noto-fonts; do
+          if [ ! -d "$repo" ]; then
+            git clone --depth=1 -b android-10.0.0_r41 \
+              "https://android.googlesource.com/platform/$repo" "$repo"
+          fi
+        done
         ls external/zopfli/Android.bp
+        ls external/roboto-fonts/*.ttf | head -3
+        ls -d external/noto-fonts
       working-directory: ${{ steps.pwd.outputs.workspace-folder }}
       
     - name: Clone device tree
